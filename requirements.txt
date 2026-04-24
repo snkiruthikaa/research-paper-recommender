@@ -1,0 +1,12 @@
+flask
+requests
+scikit-learn
+nltk
+pandas
+numpy
+python-dotenv
+arxiv
+flask-sqlalchemy
+flask-bcrypt
+flask-login
+email-validator

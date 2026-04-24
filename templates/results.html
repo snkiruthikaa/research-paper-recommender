@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Search Results - ResearchPaper Recommender</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f8f9fa;
+            color: #212529;
+            transition: background 0.3s, color 0.3s;
+        }
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+        
+        /* Layout with Sidebar */
+        .results-layout {
+            display: flex;
+            gap: 32px;
+            margin: 32px 0;
+        }
+        
+        /* Filters Sidebar */
+        .filters-sidebar {
+            width: 280px;
+            flex-shrink: 0;
+        }
+        .filter-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid #e9ecef;
+            margin-bottom: 20px;
+            transition: background 0.3s, border-color 0.3s;
+        }
+        .filter-card h3 {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+        .filter-group {
+            margin-bottom: 20px;
+        }
+        .filter-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        .filter-select {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        .relevance-slider {
+            width: 100%;
+        }
+        .year-inputs {
+            display: flex;
+            gap: 10px;
+        }
+        .year-inputs input {
+            width: 50%;
+            padding: 8px;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+        }
+        .filter-apply {
+            width: 100%;
+            padding: 10px;
+            background: #0066cc;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        .filter-reset {
+            width: 100%;
+            padding: 10px;
+            background: #f8f9fa;
+            color: #6c757d;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        
+        /* Main Content */
+        .main-content {
+            flex: 1;
+        }
+        
+        .navbar {
+            background: white;
+            padding: 16px 0;
+            border-bottom: 1px solid #e9ecef;
+            transition: background 0.3s, border-color 0.3s;
+        }
+        .navbar .container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .logo { font-size: 22px; font-weight: 600; color: #0066cc; text-decoration: none; }
+        .nav-links { display: flex; gap: 32px; }
+        .nav-links a { color: #495057; text-decoration: none; font-weight: 500; }
+        
+        .results-header {
+            background: white;
+            padding: 20px 24px;
+            border-radius: 12px;
+            margin-bottom: 24px;
+            border: 1px solid #e9ecef;
+            transition: background 0.3s, border-color 0.3s;
+        }
+        .results-header h1 { font-size: 24px; margin-bottom: 8px; }
+        .results-stats { color: #6c757d; font-size: 14px; margin-bottom: 16px; }
+        
+        .paper-card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            border: 1px solid #e9ecef;
+            transition: background 0.3s, border-color 0.3s, box-shadow 0.2s;
+        }
+        .paper-card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .paper-title { 
+            color: #0066cc; 
+            font-size: 18px; 
+            font-weight: 600;
+            margin-bottom: 8px; 
+            cursor: pointer;
+        }
+        .paper-title:hover { text-decoration: underline; }
+        .paper-authors { color: #6c757d; font-size: 13px; margin-bottom: 8px; }
+        
+        .paper-meta { 
+            display: flex; 
+            gap: 10px; 
+            margin-bottom: 12px; 
+            flex-wrap: wrap; 
+        }
+        .badge { 
+            padding: 4px 10px; 
+            border-radius: 20px; 
+            font-size: 11px; 
+            font-weight: 500; 
+        }
+        .badge-source { background: #e8f0fe; color: #0066cc; }
+        .badge-relevance { background: #d4edda; color: #155724; }
+        .badge-date { background: #fef3c7; color: #92400e; }
+        
+        /* Gist Section */
+        .gist-section {
+            margin: 12px 0;
+            padding: 12px;
+            background: #e8f0fe;
+            border-radius: 8px;
+            border-left: 4px solid #0066cc;
+        }
+        body.dark .gist-section {
+            background: #1e293b;
+            border-left-color: #818cf8;
+        }
+        .gist-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: #0066cc;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        body.dark .gist-title { color: #818cf8; }
+        .gist-points {
+            list-style: none;
+            padding-left: 0;
+        }
+        .gist-points li {
+            font-size: 12px;
+            margin-bottom: 6px;
+            padding-left: 18px;
+            position: relative;
+            color: #495057;
+        }
+        body.dark .gist-points li { color: #cbd5e1; }
+        .gist-points li:before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: #10b981;
+            font-weight: bold;
+        }
+        
+        /* Abstract Section */
+        .abstract-section {
+            margin: 12px 0;
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        body.dark .abstract-section { background: #0f172a; }
+        .abstract-text { font-size: 13px; line-height: 1.6; color: #495057; }
+        body.dark .abstract-text { color: #cbd5e1; }
+        .abstract-expand {
+            color: #0066cc;
+            cursor: pointer;
+            font-size: 12px;
+            margin-top: 8px;
+            display: inline-block;
+        }
+        
+        /* Key Tags */
+        .key-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin: 12px 0;
+        }
+        .key-tag {
+            background: #e9ecef;
+            padding: 4px 10px;
+            border-radius: 15px;
+            font-size: 11px;
+            color: #495057;
+        }
+        body.dark .key-tag {
+            background: #334155;
+            color: #cbd5e1;
+        }
+        
+        .paper-actions { 
+            display: flex; 
+            gap: 12px; 
+            margin-top: 16px; 
+            flex-wrap: wrap; 
+        }
+        .btn-read, .btn-save, .btn-copy {
+            padding: 6px 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 13px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .btn-read { background: #0066cc; color: white; }
+        .btn-save { background: #28a745; color: white; }
+        .btn-copy { background: #6c757d; color: white; }
+        
+        .footer {
+            background: white;
+            padding: 24px 0;
+            text-align: center;
+            margin-top: 32px;
+            border-top: 1px solid #e9ecef;
+        }
+        .theme-toggle {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #0066cc;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            padding: 12px 20px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            z-index: 1000;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+        
+        /* DARK MODE */
+        body.dark {
+            background: #0f172a;
+            color: #f1f5f9;
+        }
+        body.dark .navbar,
+        body.dark .results-header,
+        body.dark .paper-card,
+        body.dark .footer,
+        body.dark .filter-card {
+            background: #1e293b;
+            border-color: #334155;
+        }
+        body.dark .navbar a,
+        body.dark .results-header h1 {
+            color: #f1f5f9;
+        }
+        body.dark .logo {
+            color: #818cf8;
+        }
+        body.dark .paper-title {
+            color: #818cf8;
+        }
+        body.dark .paper-authors {
+            color: #94a3b8;
+        }
+        body.dark .badge-source {
+            background: #1e293b;
+            color: #818cf8;
+            border: 1px solid #334155;
+        }
+        body.dark .badge-relevance {
+            background: #1e3a2f;
+            color: #86efac;
+        }
+        body.dark .badge-date {
+            background: #451a03;
+            color: #fcd34d;
+        }
+        body.dark .filter-select,
+        body.dark .year-inputs input {
+            background: #0f172a;
+            border-color: #334155;
+            color: #f1f5f9;
+        }
+        body.dark .filter-reset {
+            background: #0f172a;
+            color: #94a3b8;
+            border-color: #334155;
+        }
+        
+        @media (max-width: 768px) {
+            .results-layout { flex-direction: column; }
+            .filters-sidebar { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="/" class="logo">📚 ResearchPaper Recommender</a>
+            <div class="nav-links">
+                <a href="/">Home</a>
+                <a href="/search">Search</a>
+                <a href="/saved">Library</a>
+                {% if current_user.is_authenticated %}
+                    <a href="/profile">{{ current_user.username }}</a>
+                    <a href="/logout">Logout</a>
+                {% else %}
+                    <a href="/login">Login</a>
+                    <a href="/signup">Sign Up</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+    
+    <div class="container">
+        <div class="results-layout">
+            <!-- Filters Sidebar -->
+            <aside class="filters-sidebar">
+                <div class="filter-card">
+                    <h3>🔍 Filters</h3>
+                    
+                    <div class="filter-group">
+                        <label>Source</label>
+                        <select id="filter-source" class="filter-select">
+                            <option value="all">All Sources</option>
+                            <option value="arXiv">arXiv</option>
+                            <option value="PubMed">PubMed</option>
+                        </select>
+                    </div>
+                    
+                    <div class="filter-group">
+                        <label>Relevance Score (min %)</label>
+                        <input type="range" id="filter-relevance" class="relevance-slider" min="0" max="100" value="0">
+                        <span id="relevance-value" style="font-size: 12px;">0%</span>
+                    </div>
+                    
+                    <div class="filter-group">
+                        <label>Year Range</label>
+                        <div class="year-inputs">
+                            <input type="number" id="filter-year-start" placeholder="From" value="2000">
+                            <input type="number" id="filter-year-end" placeholder="To" value="2025">
+                        </div>
+                    </div>
+                    
+                    <button class="filter-apply" onclick="applyFilters()">Apply Filters</button>
+                    <button class="filter-reset" onclick="resetFilters()">Reset</button>
+                </div>
+            </aside>
+            
+            <!-- Main Content -->
+            <main class="main-content">
+                <div class="results-header">
+                    <h1>Search Results for: "{{ topic }}"</h1>
+                    <div class="results-stats">
+                        Found <span id="result-count">{{ papers|length }}</span> relevant papers
+                    </div>
+                    <a href="/search">← New Search</a>
+                </div>
+                
+                <div id="results-container">
+                    {% if papers %}
+                        {% for paper in papers %}
+                        <div class="paper-card" data-paper-index="{{ loop.index0 }}" data-source="{{ paper.source }}" data-relevance="{{ paper.relevance_score }}" data-year="{{ paper.published[:4] if paper.published else '2000' }}">
+                            <h3 class="paper-title" onclick="window.open('{{ paper.url }}', '_blank')">{{ paper.title }}</h3>
+                            <p class="paper-authors">👥 Authors: {{ paper.authors|join(', ') if paper.authors else 'Unknown' }}</p>
+                            <div class="paper-meta">
+                                <span class="badge badge-source">📚 {{ paper.source }}</span>
+                                <span class="badge badge-relevance">🎯 {{ "%.2f"|format(paper.relevance_score) }}% Match</span>
+                                <span class="badge badge-date">📅 {{ paper.published[:4] if paper.published else 'Unknown' }}</span>
+                            </div>
+                            
+                            <!-- Key Points Gist -->
+                            <div class="gist-section">
+                                <div class="gist-title">
+                                    <span>📋</span> Key Insights
+                                </div>
+                                <ul class="gist-points" id="gist-{{ loop.index0 }}">
+                                    {% if paper.abstract and paper.abstract != 'No abstract available for this paper.' and paper.abstract != 'No abstract available for this paper.' %}
+                                        <li>Loading key insights...</li>
+                                    {% else %}
+                                        <li>⚠️ Abstract not available in database</li>
+                                        <li>💡 Click "Read Full Paper" to view on {{ paper.source }}</li>
+                                        <li>📅 Published: {{ paper.published[:4] if paper.published else 'Unknown' }}</li>
+                                    {% endif %}
+                                </ul>
+                            </div>
+                            
+                            <!-- Abstract Section -->
+                            <div class="abstract-section">
+                                {% if paper.abstract and paper.abstract != 'No abstract available for this paper.' and paper.abstract != 'No abstract available for this paper.' %}
+                                    <div class="abstract-text" id="abstract-{{ loop.index0 }}">
+                                        {{ paper.abstract[:250] }}{% if paper.abstract|length > 250 %}...{% endif %}
+                                    </div>
+                                    {% if paper.abstract|length > 250 %}
+                                    <span class="abstract-expand" onclick="toggleAbstract({{ loop.index0 }})">Read more ▼</span>
+                                    <div class="abstract-full" id="abstract-full-{{ loop.index0 }}" style="display: none;">
+                                        {{ paper.abstract }}
+                                        <span class="abstract-expand" onclick="toggleAbstract({{ loop.index0 }})">▲ Show less</span>
+                                    </div>
+                                    {% endif %}
+                                {% else %}
+                                    <div class="abstract-text" style="color: #6c757d;">
+                                        📖 No abstract available for this paper.
+                                    </div>
+                                    <div style="margin-top: 8px;">
+                                        <a href="{{ paper.url }}" target="_blank" style="color: #0066cc; font-size: 12px; text-decoration: none;">
+                                            🔗 View full paper on {{ paper.source }} →
+                                        </a>
+                                    </div>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Key Tags -->
+                            <div class="key-tags" id="tags-{{ loop.index0 }}">
+                                <span class="key-tag">Extracting keywords...</span>
+                            </div>
+                            
+                            <div class="paper-actions">
+                                <a href="{{ paper.url }}" class="btn-read" target="_blank">📖 Read Full Paper</a>
+                                <button class="btn-save" onclick="savePaper({{ loop.index0 }})">💾 Save to Library</button>
+                                <button class="btn-copy" onclick="copyCitation({{ loop.index0 }})">📋 Copy Citation</button>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p>No papers found. Try a different topic!</p>
+                    {% endif %}
+                </div>
+            </main>
+        </div>
+    </div>
+    
+    <footer class="footer">
+        <div class="container"><p>© 2025 ResearchPaper Recommender | Powered by arXiv & PubMed APIs</p></div>
+    </footer>
+    
+    <button class="theme-toggle" onclick="toggleDarkMode()">🌙 Dark Mode</button>
+    
+    <script>
+        const papersData = {{ papers | tojson | safe }};
+        
+        // Extract key points from abstract with better handling
+        function extractKeyPoints(abstract, title, source, published) {
+            if (!abstract || abstract === 'No abstract available for this paper.') {
+                return [
+                    "⚠️ Abstract not available in database",
+                    `💡 Click "Read Full Paper" to view on ${source}`,
+                    `📅 Published: ${published || 'Unknown year'}`
+                ];
+            }
+            
+            if (abstract.length < 50) {
+                return [abstract + " (limited abstract available)"];
+            }
+            
+            let points = [];
+            let sentences = abstract.split(/[.!?]+/).filter(s => s.trim().length > 30);
+            
+            for (let i = 0; i < Math.min(sentences.length, 4); i++) {
+                let sentence = sentences[i].trim();
+                if (sentence.length > 20 && sentence.length < 200) {
+                    points.push(sentence);
+                }
+            }
+            
+            if (points.length === 0) {
+                let words = abstract.split(' ').slice(0, 30);
+                points.push(words.join(' ') + '...');
+            }
+            
+            return points;
+        }
+        
+        // Extract key terms with better handling
+        function extractKeyTerms(abstract, title) {
+            if (!abstract || abstract === 'No abstract available for this paper.') {
+                return ['paper', 'research', 'academic'];
+            }
+            
+            const stopWords = ['the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'of', 'with', 'by', 'is', 'are', 'was', 'were', 'be', 'been', 'being', 'have', 'has', 'had', 'having', 'do', 'does', 'did', 'doing', 'but', 'so', 'if', 'then', 'else', 'when', 'where', 'which', 'while', 'using', 'used', 'use', 'can', 'will', 'may', 'should', 'could', 'would', 'this', 'that', 'these', 'those', 'such', 'as'];
+            
+            let text = title + " " + abstract;
+            let words = text.toLowerCase().match(/\b[a-z]{3,}\b/g);
+            
+            if (!words) return ['research', 'paper', 'study'];
+            
+            let freq = {};
+            words.forEach(word => {
+                if (!stopWords.includes(word)) {
+                    freq[word] = (freq[word] || 0) + 1;
+                }
+            });
+            
+            let sorted = Object.entries(freq).sort((a, b) => b[1] - a[1]);
+            let topTerms = sorted.slice(0, 6).map(item => item[0]);
+            
+            return topTerms.length > 0 ? topTerms : ['research', 'paper', 'study'];
+        }
+        
+        // Initialize all papers with gist and tags
+        function initializePaperDetails() {
+            for (let i = 0; i < papersData.length; i++) {
+                const paper = papersData[i];
+                const abstract = paper.abstract || '';
+                const title = paper.title || '';
+                const source = paper.source || 'Unknown';
+                const published = paper.published || 'Unknown';
+                
+                // Extract and display key points
+                const keyPoints = extractKeyPoints(abstract, title, source, published);
+                const gistContainer = document.getElementById(`gist-${i}`);
+                if (gistContainer) {
+                    gistContainer.innerHTML = keyPoints.map(point => `<li>${escapeHtml(point)}</li>`).join('');
+                }
+                
+                // Extract and display key tags
+                const keyTerms = extractKeyTerms(abstract, title);
+                const tagsContainer = document.getElementById(`tags-${i}`);
+                if (tagsContainer && keyTerms.length > 0) {
+                    tagsContainer.innerHTML = keyTerms.map(term => `<span class="key-tag">#${escapeHtml(term)}</span>`).join('');
+                }
+            }
+        }
+        
+        // Filter functions
+        function applyFilters() {
+            const sourceFilter = document.getElementById('filter-source').value;
+            const relevanceMin = parseFloat(document.getElementById('filter-relevance').value);
+            const yearStart = parseInt(document.getElementById('filter-year-start').value);
+            const yearEnd = parseInt(document.getElementById('filter-year-end').value);
+            
+            const cards = document.querySelectorAll('.paper-card');
+            let visibleCount = 0;
+            
+            cards.forEach(card => {
+                const source = card.dataset.source;
+                const relevance = parseFloat(card.dataset.relevance);
+                const year = parseInt(card.dataset.year);
+                
+                let show = true;
+                if (sourceFilter !== 'all' && source !== sourceFilter) show = false;
+                if (relevance < relevanceMin) show = false;
+                if (year < yearStart || year > yearEnd) show = false;
+                
+                card.style.display = show ? 'block' : 'none';
+                if (show) visibleCount++;
+            });
+            
+            document.getElementById('result-count').textContent = visibleCount;
+        }
+        
+        function resetFilters() {
+            document.getElementById('filter-source').value = 'all';
+            document.getElementById('filter-relevance').value = '0';
+            document.getElementById('relevance-value').textContent = '0%';
+            document.getElementById('filter-year-start').value = '2000';
+            document.getElementById('filter-year-end').value = '2025';
+            applyFilters();
+        }
+        
+        document.getElementById('filter-relevance').addEventListener('input', function() {
+            document.getElementById('relevance-value').textContent = this.value + '%';
+        });
+        
+        function toggleAbstract(index) {
+            const abstractShort = document.getElementById(`abstract-${index}`);
+            const abstractFull = document.getElementById(`abstract-full-${index}`);
+            if (abstractShort && abstractFull) {
+                if (abstractShort.style.display === 'none') {
+                    abstractShort.style.display = 'block';
+                    abstractFull.style.display = 'none';
+                } else {
+                    abstractShort.style.display = 'none';
+                    abstractFull.style.display = 'block';
+                }
+            }
+        }
+        
+        function savePaper(index) {
+            const paper = papersData[index];
+            fetch('/api/save', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    title: paper.title, 
+                    url: paper.url, 
+                    authors: paper.authors.join(', '),
+                    source: paper.source, 
+                    relevance_score: paper.relevance_score,
+                    published: paper.published, 
+                    abstract: paper.abstract ? paper.abstract.substring(0, 500) : 'No abstract available'
+                })
+            })
+            .then(response => response.json())
+            .then(data => alert(data.success ? '✅ Saved to library!' : '❌ ' + data.message))
+            .catch(error => console.error('Error:', error));
+        }
+        
+        function copyCitation(index) {
+            const paper = papersData[index];
+            const citation = `${paper.authors.join(', ')} (${paper.published}). ${paper.title}. ${paper.source}. ${paper.url}`;
+            navigator.clipboard.writeText(citation);
+            alert('📋 Citation copied to clipboard!');
+        }
+        
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        function toggleDarkMode() {
+            const isDark = document.body.classList.contains('dark');
+            const newTheme = isDark ? 'light' : 'dark';
+            document.body.classList.toggle('dark');
+            const btn = document.querySelector('.theme-toggle');
+            btn.innerHTML = newTheme === 'dark' ? '☀️ Light Mode' : '🌙 Dark Mode';
+            localStorage.setItem('theme', newTheme);
+            
+            {% if current_user.is_authenticated %}
+            fetch('/toggle_theme', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ theme: newTheme })
+            }).catch(() => {});
+            {% endif %}
+        }
+        
+        const savedTheme = localStorage.getItem('theme');
+        if (savedTheme === 'dark') {
+            document.body.classList.add('dark');
+            const btn = document.querySelector('.theme-toggle');
+            if (btn) btn.innerHTML = '☀️ Light Mode';
+        }
+        
+        // Initialize paper details after page loads
+        document.addEventListener('DOMContentLoaded', initializePaperDetails);
+        setTimeout(applyFilters, 100);
+    </script>
+</body>
+</html>
